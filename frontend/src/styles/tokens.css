@@ -1,0 +1,43 @@
+/* Design tokens. Source: Paper file "lernraum design". */
+:root {
+  --color-paper: #ffffff;
+  --color-ink: #111111;
+  --color-pencil: #5c5c5c;
+  --color-line: #e6e6e6;
+  --color-line-strong: #cccccc;
+  --color-fill: #f2f2f2;
+  --color-surface: #fafafa;
+  --color-ok: #2fb24a;
+  --color-error: #b3261e;
+
+  /* Marker pens: yellow is the primary accent, the others mark subjects and states. */
+  --marker-yellow: #fff14a;
+  --marker-pink: #ff9bcb;
+  --marker-green: #9df0a6;
+  --marker-blue: #9ad8ff;
+  --marker-orange: #ffbe7a;
+
+  --font-body: "Inter Variable", system-ui, sans-serif;
+  --font-display: "Inter Tight Variable", "Inter Variable", system-ui, sans-serif;
+
+  --touch: 44px;
+  --sidebar-width: 240px;
+  --panel-width: 392px;
+  --radius: 10px;
+}
+
+[data-color="yellow"] {
+  --marker: var(--marker-yellow);
+}
+[data-color="pink"] {
+  --marker: var(--marker-pink);
+}
+[data-color="green"] {
+  --marker: var(--marker-green);
+}
+[data-color="blue"] {
+  --marker: var(--marker-blue);
+}
+[data-color="orange"] {
+  --marker: var(--marker-orange);
+}

@@ -1,0 +1,19 @@
+# Deployment behind a reverse proxy with forward auth (Authelia).
+# No port is published on purpose: the Remote-User header is only trustworthy
+# as long as the container cannot be reached without the proxy.
+# Attach the service to the network of your proxy and route to port 8000.
+
+services:
+  app:
+    build: .
+    image: lernraum:local
+    restart: unless-stopped
+    user: "${LERNRAUM_UID:-1000}:${LERNRAUM_GID:-1000}"
+    environment:
+      TZ: Europe/Berlin
+      LERNRAUM_ADMIN_USERS: "${LERNRAUM_ADMIN_USERS:-}"
+      LERNRAUM_LLM_PROVIDER: "${LERNRAUM_LLM_PROVIDER:-fake}"
+    volumes:
+      - ./data:/data
+    expose:
+      - "8000"

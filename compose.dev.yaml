@@ -1,0 +1,13 @@
+# Local trial without a proxy:
+#   docker compose -f compose.yaml -f compose.dev.yaml up --build
+# Publishes the port, assumes a fixed user and fills an empty database with demo subjects.
+# Do not use this file on an instance that other people can reach.
+
+services:
+  app:
+    ports:
+      - "8000:8000"
+    environment:
+      LERNRAUM_DEV_USER: dev
+      LERNRAUM_ADMIN_USERS: dev
+      LERNRAUM_SEED_DEMO: "true"

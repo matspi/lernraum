@@ -1,0 +1,60 @@
+import { useCallback, useEffect, useState } from "react";
+import { Route, Routes } from "react-router-dom";
+
+import { api, ApiError, type LlmStatus, type Me, type Subject } from "./api";
+import { AppShell } from "./components/AppShell";
+import { ReadingDemoPage } from "./pages/ReadingDemoPage";
+import { SubjectPage } from "./pages/SubjectPage";
+import { SubjectsPage } from "./pages/SubjectsPage";
+
+export type AppData = {
+  me: Me | null;
+  llm: LlmStatus | null;
+  subjects: Subject[];
+  reloadSubjects: () => Promise<void>;
+};
+
+export function App() {
+  const [me, setMe] = useState<Me | null>(null);
+  const [llm, setLlm] = useState<LlmStatus | null>(null);
+  const [subjects, setSubjects] = useState<Subject[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const reloadSubjects = useCallback(async () => {
+    setSubjects(await api.subjects());
+  }, []);
+
+  useEffect(() => {
+    Promise.all([api.me(), api.llmStatus(), api.subjects()])
+      .then(([meResult, llmResult, subjectsResult]) => {
+        setMe(meResult);
+        setLlm(llmResult);
+        setSubjects(subjectsResult);
+      })
+      .catch((cause: unknown) => {
+        if (cause instanceof ApiError && cause.status === 401) {
+          setError("Keine Anmeldung erkannt. Die App erwartet den Benutzer vom Reverse Proxy.");
+        } else {
+          setError("Der Server ist nicht erreichbar.");
+        }
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) return <div className="notice">Lädt</div>;
+  if (error) return <div className="notice notice--error">{error}</div>;
+
+  const data: AppData = { me, llm, subjects, reloadSubjects };
+
+  return (
+    <Routes>
+      <Route element={<AppShell data={data} />}>
+        <Route index element={<SubjectsPage data={data} />} />
+        <Route path="subjects/:slug" element={<SubjectPage data={data} />} />
+        <Route path="demo/reading" element={<ReadingDemoPage />} />
+        <Route path="*" element={<div className="notice">Diese Seite gibt es nicht.</div>} />
+      </Route>
+    </Routes>
+  );
+}

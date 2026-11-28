@@ -75,6 +75,31 @@ Model requests can take minutes; the proxy timeout must not be shorter than
 `LERNRAUM_LLM_TIMEOUT_SECONDS` for the requests that wait for an answer (questions
 about a passage, free text feedback).
 
+## Deploy with Portainer
+
+For a reverse proxy on another host, `compose.portainer.yaml` publishes the port
+and accepts requests only from the proxy.
+
+1. Stacks > Add stack > Repository. Repository URL of this repository, reference
+   of the branch to deploy, compose path `compose.portainer.yaml`.
+2. Environment variables, at least:
+   - `LERNRAUM_TRUSTED_PROXIES`: address of the reverse proxy, e.g. `192.168.1.10`.
+     The stack does not start without it.
+   - `LERNRAUM_ADMIN_USERS`: user names as Authelia sends them.
+   - `LERNRAUM_LLM_PROVIDER` and the key of that connection.
+
+   All other variables of `.env.example` work as well; `LERNRAUM_PORT` changes the
+   published port (default 8000).
+3. Deploy. The first build takes a few minutes.
+
+The data lives in the named volume `<stack name>_data`, the CLI configuration in
+`<stack name>_cli-home`. Redeploying keeps both.
+
+Requests from any other address than the proxy get 403, except `/api/health`.
+Check the address the app sees in the container log if the proxy gets 403: with
+some Docker network setups the source address of published ports is the Docker
+gateway instead of the proxy.
+
 ## Model connection
 
 The app knows four tasks: read material, explain, generate questions, give

@@ -5,11 +5,12 @@ Run with: uvicorn lernraum.main:create_app --factory
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+import ipaddress
+from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from lernraum import __version__, jobs
@@ -33,6 +34,7 @@ from lernraum.seed import seed_demo
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings()
+    trusted = settings.trusted_proxy_networks  # fails at startup on a malformed entry
 
     settings.data_dir.mkdir(parents=True, exist_ok=True)
     migrate(settings.db_path, settings.data_dir)
@@ -62,6 +64,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.worker = None
 
+    if trusted:
+
+        @app.middleware("http")
+        async def only_through_proxy(
+            request: Request, call_next: Callable[[Request], Awaitable[Response]]
+        ) -> Response:
+            if request.url.path != "/api/health" and not _comes_from(request, trusted):
+                return JSONResponse(
+                    status_code=403, content={"detail": "Requests must come through the reverse proxy"}
+                )
+            return await call_next(request)
+
     @app.exception_handler(LlmError)
     async def llm_failed(_: Request, error: LlmError) -> JSONResponse:
         return JSONResponse(status_code=502, content={"detail": f"Model request failed: {error}"})
@@ -74,6 +88,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     _mount_frontend(app, settings)
     return app
+
+
+def _comes_from(
+    request: Request, networks: tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]
+) -> bool:
+    host = request.client.host if request.client else ""
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return False
+    if isinstance(address, ipaddress.IPv6Address) and address.ipv4_mapped:
+        address = address.ipv4_mapped
+    return any(address in network for network in networks)
 
 
 def _mount_frontend(app: FastAPI, settings: Settings) -> None:

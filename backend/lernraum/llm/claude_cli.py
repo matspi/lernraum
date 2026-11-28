@@ -12,6 +12,7 @@ It has not been exercised against a live CLI from within this repository.
 from __future__ import annotations
 
 import json
+import os
 import shutil
 import subprocess
 import tempfile
@@ -75,6 +76,9 @@ class ClaudeCliProvider:
                     text=True,
                     timeout=self.timeout_seconds,
                     cwd=working_dir,
+                    # Empty variables from the compose file count as unset, e.g. an empty
+                    # ANTHROPIC_API_KEY next to CLAUDE_CODE_OAUTH_TOKEN.
+                    env={key: value for key, value in os.environ.items() if value},
                     check=False,
                 )
             except FileNotFoundError as error:

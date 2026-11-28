@@ -1,12 +1,20 @@
 """Runtime configuration, read from LERNRAUM_* environment variables."""
 
+import ipaddress
+from functools import cached_property
 from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="LERNRAUM_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(
+        env_prefix="LERNRAUM_",
+        env_file=".env",
+        extra="ignore",
+        # Compose files pass every variable as ${NAME:-}; an empty value means "not set".
+        env_ignore_empty=True,
+    )
 
     # Everything persistent lives below this directory (SQLite file and content folders).
     data_dir: Path = Path("data")
@@ -18,6 +26,10 @@ class Settings(BaseSettings):
     user_header: str = "Remote-User"
     # Comma separated user names that may see the administration screens.
     admin_users: str = ""
+    # Comma separated addresses or networks (CIDR) of the reverse proxy. When set, every
+    # request from another address is refused, except the health check. Needed whenever
+    # the port is published, because anyone who reaches it could send any user name.
+    trusted_proxies: str = ""
     # Local development only: user name to assume when the header is missing.
     # Never set this on an instance that is reachable without the proxy.
     dev_user: str | None = None
@@ -52,6 +64,14 @@ class Settings(BaseSettings):
     @property
     def admin_user_set(self) -> frozenset[str]:
         return frozenset(name.strip() for name in self.admin_users.split(",") if name.strip())
+
+    @cached_property
+    def trusted_proxy_networks(self) -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]:
+        return tuple(
+            ipaddress.ip_network(entry.strip(), strict=False)
+            for entry in self.trusted_proxies.split(",")
+            if entry.strip()
+        )
 
     @property
     def db_path(self) -> Path:

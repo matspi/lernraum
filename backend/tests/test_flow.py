@@ -2,12 +2,15 @@
 
 import io
 from datetime import date, timedelta
+from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
 from lernraum import jobs
 from lernraum.config import Settings
+from lernraum.main import create_app
 
 
 def png_bytes() -> bytes:
@@ -255,6 +258,29 @@ def test_starting_a_waiting_quiz_again_reuses_it(client: TestClient, settings: S
     assert client.get(f"/api/quizzes/{first['id']}").json()["status"] == "active"
     later = client.post(f"/api/topics/{topic['id']}/quizzes", json={"kind": "choice"}).json()
     assert later["id"] != first["id"]
+
+
+def test_only_the_trusted_proxy_gets_through(tmp_path: Path) -> None:
+    settings = Settings(
+        _env_file=None,
+        data_dir=tmp_path / "data",
+        run_worker=False,
+        trusted_proxies="10.0.0.5, 192.168.8.0/24",
+    )
+    app = create_app(settings)
+    header = {"Remote-User": "tochter"}
+    outsider = TestClient(app, client=("10.0.0.6", 40000))
+    assert outsider.get("/api/me", headers=header).status_code == 403
+    assert outsider.get("/api/health").status_code == 200
+    assert TestClient(app, client=("10.0.0.5", 40000)).get("/api/me", headers=header).status_code == 200
+    assert TestClient(app, client=("192.168.8.20", 40000)).get("/api/me", headers=header).status_code == 200
+
+
+def test_empty_variables_count_as_unset(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("LERNRAUM_LLM_PROVIDER", "")
+    monkeypatch.setenv("LERNRAUM_CLAUDE_CLI_MODEL", "")
+    settings = Settings(_env_file=None, data_dir=tmp_path)
+    assert settings.llm_provider == "fake" and settings.claude_cli_model is None
 
 
 def test_llm_settings(client: TestClient, settings: Settings) -> None:

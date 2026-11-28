@@ -7,7 +7,7 @@ const STATUS: Record<TopicStatus, { label: string; tone: string }> = {
   new: { label: "neu", tone: "none" },
   solid: { label: "sitzt", tone: "green" },
   unsure: { label: "unsicher", tone: "yellow" },
-  weak: { label: "noch nicht", tone: "pink" },
+  weak: { label: "sitzt nicht", tone: "pink" },
 };
 
 export function StatusTag({ status }: { status: TopicStatus }) {

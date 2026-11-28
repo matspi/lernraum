@@ -43,7 +43,7 @@ view `MockExamPrintPage`.
 - Topic texts are written when a topic is first opened and rewritten when material of
   the topic changes.
 - Topic status comes from the last multiple choice quiz: 80 percent or more "sitzt",
-  50 percent or more "unsicher", below that "noch nicht". Without material "offen",
+  50 percent or more "unsicher", below that "sitzt nicht". Without material "offen",
   with material but not practiced "neu".
 - Feedback on free text gives hints and criteria, it does not rewrite the text and
   gives no grade.

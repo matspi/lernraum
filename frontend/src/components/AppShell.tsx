@@ -48,6 +48,11 @@ function Status({ data, onNavigate }: { data: AppData; onNavigate?: () => void }
         <span className={`dot${data.llm?.available ? " dot--ok" : ""}`} />
         {PROVIDER_LABELS[provider] ?? provider}
       </p>
+      {data.me?.is_admin && (
+        <Link className="status__link" to="/settings" onClick={onNavigate}>
+          Einstellungen
+        </Link>
+      )}
       <Link className="status__link" to="/demo/reading" onClick={onNavigate}>
         Testseite Markieren
       </Link>

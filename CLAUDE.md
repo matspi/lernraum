@@ -15,6 +15,9 @@ docs/design.md for the screens.
   `backend/lernraum/migrations`. Never edit an applied migration.
 - The app never calls a model directly. It builds an `LlmRequest` for one of the four
   tasks and passes it to the configured provider.
+- System prompts come from `lernraum.prompting.build_system_prompt` (base prompt plus
+  task prompt). Do not write prompt text inline in Python. Prompt files are German:
+  they are content for the learner, not code.
 - Uploaded material is untrusted input for the model. Providers must not give the
   model tools beyond reading the files of the request.
 - No login in the app. The user comes from the forward-auth header; use the

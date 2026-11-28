@@ -3,6 +3,7 @@
 <data_dir>/
   lernraum.db
   backups/
+  prompts/base.md   edited base prompt, absent while the shipped default is in use
   subjects/<slug>/
     specs/        curriculum and exam regulations (the yardstick)
     material/     one folder per upload: original/ and text.md

@@ -21,6 +21,7 @@ export type Subject = {
 
 export type Me = { user: string; is_admin: boolean };
 export type LlmStatus = { provider: string; available: boolean };
+export type BasePrompt = { content: string; is_default: boolean };
 
 export type SubjectDraft = {
   name: string;
@@ -66,4 +67,11 @@ export const api = {
       method: "POST",
       body: JSON.stringify(exam),
     }),
+  basePrompt: () => request<BasePrompt>("/settings/base-prompt"),
+  saveBasePrompt: (content: string) =>
+    request<BasePrompt>("/settings/base-prompt", {
+      method: "PUT",
+      body: JSON.stringify({ content }),
+    }),
+  resetBasePrompt: () => request<BasePrompt>("/settings/base-prompt", { method: "DELETE" }),
 };

@@ -840,6 +840,58 @@ button {
   color: var(--color-pencil);
 }
 
+/* ---------- Settings ---------- */
+
+.page__content--single {
+  max-width: 820px;
+}
+
+.eyebrow {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.settings-title {
+  margin-top: 8px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 44px;
+  line-height: 48px;
+  letter-spacing: -0.03em;
+}
+
+.settings-connection {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 16px;
+}
+
+.settings-connection span:last-child {
+  color: var(--color-pencil);
+}
+
+.hint {
+  color: var(--color-pencil);
+  font-size: 15px;
+  line-height: 22px;
+  max-width: 70ch;
+}
+
+.textarea {
+  width: 100%;
+  min-height: 320px;
+  padding: 14px 16px;
+  border: 1.5px solid var(--color-ink);
+  border-radius: var(--radius);
+  background: var(--color-paper);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 14px;
+  line-height: 22px;
+  resize: vertical;
+}
+
 /* ---------- Wide layout ---------- */
 
 @media (min-width: 1100px) {

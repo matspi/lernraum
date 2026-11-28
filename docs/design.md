@@ -22,7 +22,7 @@ yellow and pink also mean "solid", "unsure" and "open". Tokens are in
 | 6 Fach einrichten | Subject settings, curriculum as yardstick, coverage | open |
 | 7 Material | Tab "Material": list, filter, check unclear readings | open |
 | 8 Üben | Tab "Üben": continue, by topic, mock exam PDF, flashcards due | open |
-| 9 Einstellungen Modell | Model connection per task, admin only | open, API `GET /api/llm/status` exists |
+| 9 Einstellungen Modell | Model connection per task and base prompt, admin only | `SettingsPage`: status and base prompt editor done, switching the connection open. The base prompt section is not in the Paper file yet |
 | 10 Karteikarten | Flashcard run with self rating | open |
 | 2T, 3T | Tablet variants of 2 and 3 | narrow layout of the same components |
 
@@ -39,6 +39,8 @@ yellow and pink also mean "solid", "unsure" and "open". Tokens are in
   The solution is released after the upload.
 - Flashcards are created from wrong answers and from questions about a passage.
   Fixed intervals (1, 3, 7 days); all cards of the exam topics return before the exam.
+- One base prompt for the whole instance, editable by admins, plus a fixed prompt per
+  task. Subject-specific additions are not planned yet.
 - Tablet: the secondary column becomes a sheet at the bottom. The prompt field for a
   marked passage sits below the paragraph, because the system selection toolbar
   appears above the selection and cannot be turned off reliably.

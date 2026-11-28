@@ -20,7 +20,12 @@ dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.6"]
 include = ["lernraum*"]
 
 [tool.setuptools.package-data]
-lernraum = ["migrations/*.sql", "migrations/*.py"]
+lernraum = [
+  "migrations/*.sql",
+  "migrations/*.py",
+  "prompt_templates/*.md",
+  "prompt_templates/tasks/*.md",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

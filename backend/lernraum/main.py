@@ -10,6 +10,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from lernraum import __version__
+from lernraum.api import settings as settings_api
 from lernraum.api import subjects, system
 from lernraum.config import Settings
 from lernraum.db import migrate
@@ -36,6 +37,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     api = APIRouter(prefix="/api")
     api.include_router(system.router)
     api.include_router(subjects.router)
+    api.include_router(settings_api.router)
     app.include_router(api)
 
     _mount_frontend(app, settings)

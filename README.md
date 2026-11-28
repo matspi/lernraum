@@ -17,8 +17,9 @@ This is the scaffold. It runs, but most features are not built yet.
 | Create subjects and exam dates | Topic texts, questions about a passage with a model |
 | Subject workspace shell with tabs | Quiz, free text, flashcards, mock exams |
 | Wide and narrow (tablet) layout | Subject settings, curriculum import |
-| Forward auth via header, admin list | Model settings screen |
+| Forward auth via header, admin list | Switching the model connection in the interface |
 | Migrations with backup | Claude CLI inside the image |
+| Base prompt, editable in the settings (admin) | |
 | Test page for mark-and-ask on touch devices | |
 
 The design lives in the Paper file "lernraum design". `docs/design.md` maps its
@@ -93,6 +94,7 @@ backup is a copy of that folder.
 data/
   lernraum.db                  state: subjects, exam dates, later answers and flashcards
   backups/                     database copies written before migrations
+  prompts/base.md              edited base prompt, absent while the default is in use
   subjects/<slug>/
     specs/                     curriculum and exam regulations
     material/<upload>/         original/ and text.md per upload
@@ -134,9 +136,27 @@ feedback. Adapters behind `lernraum.llm.LlmProvider` answer them.
 For an instance that other people use, authenticate with an API key rather than a
 personal subscription login; see the Claude Code documentation on authentication.
 
+## Prompts
+
+Every model request gets a system prompt made of two parts:
+
+1. The base prompt: role, grounding in material and curriculum, tone, output form.
+   It plays the role an `AGENTS.md` plays for a coding agent. The default ships in
+   `backend/lernraum/prompt_templates/base.md`. Admins can edit it under
+   Einstellungen; the edited text is stored as `data/prompts/base.md` and wins over
+   the default. "Auf Standard zurücksetzen" deletes that file.
+2. The task prompt, one per task in `backend/lernraum/prompt_templates/tasks/`. These
+   are part of the code and change with a release.
+
+The prompts are German because they are content for a German-speaking learner.
+`lernraum.prompting.build_system_prompt` assembles them.
+
 ## Development
 
 ```sh
 cd backend && ruff check . && ruff format --check . && pytest -q
 cd frontend && npm run build
 ```
+
+A GitHub Actions workflow that runs the same checks is kept at
+`docs/ci-workflow.yml`. Copy it to `.github/workflows/ci.yml` to enable it.

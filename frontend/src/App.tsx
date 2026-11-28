@@ -4,6 +4,7 @@ import { Route, Routes } from "react-router-dom";
 import { api, ApiError, type LlmStatus, type Me, type Subject } from "./api";
 import { AppShell } from "./components/AppShell";
 import { ReadingDemoPage } from "./pages/ReadingDemoPage";
+import { SettingsPage } from "./pages/SettingsPage";
 import { SubjectPage } from "./pages/SubjectPage";
 import { SubjectsPage } from "./pages/SubjectsPage";
 
@@ -53,6 +54,7 @@ export function App() {
         <Route index element={<SubjectsPage data={data} />} />
         <Route path="subjects/:slug" element={<SubjectPage data={data} />} />
         <Route path="demo/reading" element={<ReadingDemoPage />} />
+        <Route path="settings" element={<SettingsPage data={data} />} />
         <Route path="*" element={<div className="notice">Diese Seite gibt es nicht.</div>} />
       </Route>
     </Routes>

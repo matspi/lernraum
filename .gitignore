@@ -1,5 +1,8 @@
-# Runtime data (SQLite file, uploads, backups)
-/data/
+# Runtime data (SQLite file, uploads, backups).
+# The folder itself is tracked so that the bind mount in compose.yaml finds it:
+# Docker cannot create a missing mount source on every host (macOS file sharing).
+/data/*
+!/data/.gitkeep
 
 # Environment
 .env

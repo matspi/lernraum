@@ -3,9 +3,9 @@
 Erzeuge die verlangte Anzahl Freitextaufgaben zum Thema. Die Aufgaben bauen aufeinander auf, wie Teile einer Klausuraufgabe.
 
 - `prompt` ist die Aufgabe als Frage oder Arbeitsauftrag mit Operator (erläutern, erörtern, begründen, beschreiben).
-- `instruction` sagt in einem Satz, was genau zu schreiben ist.
+- `instruction` sagt in einem Satz, was genau zu schreiben ist. Sie verrät keine Inhalte der Lösung.
 - `word_target` ist eine sinnvolle Wortzahl zwischen 30 und 200.
-- `criteria` sind drei bis fünf Kriterien, nach denen die Antwort beurteilt wird. Nimm Kriterien aus dem Material, wenn es dort welche gibt, zum Beispiel ein Arbeitsblatt zum Aufbau einer Erörterung.
+- `criteria` sind drei bis fünf Kriterien, nach denen die Antwort beurteilt wird. Die Schülerin sieht sie erst mit der Rückmeldung. Nimm Kriterien aus dem Material, wenn es dort welche gibt, zum Beispiel ein Arbeitsblatt zum Aufbau einer Erörterung.
 
 Antworte ausschließlich mit JSON in genau dieser Form:
 

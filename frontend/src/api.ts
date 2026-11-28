@@ -121,7 +121,6 @@ export type QuizItem = {
   source: string;
   instruction: string;
   word_target: number;
-  criteria: string[];
   answer_text: string;
   revision: number;
   criteria_feedback: { name: string; status: CriterionStatus }[];

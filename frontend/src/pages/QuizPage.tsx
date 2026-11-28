@@ -392,15 +392,8 @@ function TextItem({
       </div>
       <aside className="quiz__feedback">
         <h2 className="section__title">Rückmeldung</h2>
-        {item.criteria_feedback.length === 0 && (
-          <>
-            <p className="hint">Darauf wird geachtet:</p>
-            <ul className="criteria">
-              {item.criteria.map((criterion) => (
-                <li key={criterion}>{criterion}</li>
-              ))}
-            </ul>
-          </>
+        {item.revision === 0 && (
+          <p className="hint">Nach der Abgabe siehst du hier, was schon sitzt und was noch fehlt.</p>
         )}
         <div className="list">
           {item.criteria_feedback.map((criterion) => (

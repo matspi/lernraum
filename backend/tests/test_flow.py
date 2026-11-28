@@ -150,7 +150,9 @@ def test_full_flow(client: TestClient, settings: Settings) -> None:
     text_quiz = client.post(f"/api/topics/{chain['id']}/quizzes", json={"kind": "text"}).json()
     run(settings)
     text_quiz = client.get(f"/api/quizzes/{text_quiz['id']}").json()
-    assert len(text_quiz["items"]) == 3 and text_quiz["items"][0]["criteria"]
+    assert len(text_quiz["items"]) == 3
+    # The criteria would give the solution away, so they only appear with the feedback.
+    assert "criteria" not in text_quiz["items"][0] and not text_quiz["items"][0]["criteria_feedback"]
     item = client.post(
         f"/api/quizzes/{text_quiz['id']}/items/1/answer", json={"text": "Die Kettenregel ..."}
     ).json()

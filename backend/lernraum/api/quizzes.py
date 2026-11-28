@@ -50,7 +50,6 @@ class ItemOut(BaseModel):
     # Free text
     instruction: str = ""
     word_target: int = 0
-    criteria: list[str] = []
     answer_text: str = ""
     revision: int = 0
     criteria_feedback: list[Criterion] = []
@@ -115,7 +114,6 @@ def _item_out(item: sqlite3.Row, question: sqlite3.Row) -> ItemOut:
     else:
         out.instruction = payload.get("instruction", "")
         out.word_target = payload.get("word_target", 0)
-        out.criteria = payload.get("criteria", [])
         out.answer_text = item["answer"] or ""
         out.revision = item["revision"]
         if item["feedback"]:

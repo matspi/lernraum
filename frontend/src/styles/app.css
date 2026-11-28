@@ -1794,12 +1794,6 @@ select.input {
   padding: 0 2px;
 }
 
-.criteria {
-  margin: 0;
-  padding-left: 20px;
-  color: var(--color-pencil);
-}
-
 .finished {
   display: flex;
   flex-direction: column;

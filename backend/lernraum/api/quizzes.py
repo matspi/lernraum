@@ -163,6 +163,15 @@ def start_quiz(
     conn: sqlite3.Connection = Depends(get_db),
 ) -> SessionOut:
     row_or_404(conn, "topics", topic_id, "Topic")
+    # Starting again while the questions are still being written returns the waiting quiz,
+    # so a second click or a return to the page does not cost a second model call.
+    waiting = conn.execute(
+        "SELECT * FROM quiz_sessions WHERE topic_id = ? AND user = ? AND kind = ? AND status = 'preparing'"
+        " ORDER BY id DESC LIMIT 1",
+        (topic_id, user.name, body.kind),
+    ).fetchone()
+    if waiting:
+        return _session_out(conn, waiting)
     with conn:
         cursor = conn.execute(
             "INSERT INTO quiz_sessions (topic_id, user, kind) VALUES (?, ?, ?)",

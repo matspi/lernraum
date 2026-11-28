@@ -244,6 +244,19 @@ def test_other_users_do_not_see_my_quizzes(client: TestClient, settings: Setting
     assert client.get(f"/api/quizzes/{quiz['id']}", headers={"Remote-User": "other"}).status_code == 404
 
 
+def test_starting_a_waiting_quiz_again_reuses_it(client: TestClient, settings: Settings) -> None:
+    client.post("/api/subjects", json={"name": "Geschichte"})
+    topic = client.post("/api/subjects/geschichte/topics", json={"title": "Weimarer Republik"}).json()
+    first = client.post(f"/api/topics/{topic['id']}/quizzes", json={"kind": "choice"}).json()
+    again = client.post(f"/api/topics/{topic['id']}/quizzes", json={"kind": "choice"}).json()
+    text = client.post(f"/api/topics/{topic['id']}/quizzes", json={"kind": "text"}).json()
+    assert again["id"] == first["id"] and text["id"] != first["id"]
+    run(settings)
+    assert client.get(f"/api/quizzes/{first['id']}").json()["status"] == "active"
+    later = client.post(f"/api/topics/{topic['id']}/quizzes", json={"kind": "choice"}).json()
+    assert later["id"] != first["id"]
+
+
 def test_llm_settings(client: TestClient, settings: Settings) -> None:
     body = client.get("/api/settings/llm").json()
     assert body["default_provider"] == "fake"

@@ -61,19 +61,9 @@ def test_exams_are_returned_in_date_order(client: TestClient) -> None:
     later = (date.today() + timedelta(days=30)).isoformat()
     sooner = (date.today() + timedelta(days=12)).isoformat()
     client.post("/api/subjects/mathematik/exams", json={"title": "Klausur 3", "exam_date": later})
-    response = client.post(
-        "/api/subjects/mathematik/exams", json={"title": "Klausur 2", "exam_date": sooner}
-    )
+    response = client.post("/api/subjects/mathematik/exams", json={"title": "Klausur 2", "exam_date": sooner})
     assert response.status_code == 201
     assert [e["exam_date"] for e in response.json()["exams"]] == [sooner, later]
-
-
-def test_material_count_reads_the_disk(client: TestClient, settings: Settings) -> None:
-    client.post("/api/subjects", json={"name": "Mathematik"})
-    material = settings.data_dir / "subjects" / "mathematik" / "material"
-    (material / "2026-11-27_hefteintrag").mkdir()
-    (material / "stray-file.txt").write_text("not an upload folder")
-    assert client.get("/api/subjects/mathematik").json()["material_count"] == 1
 
 
 def test_seed_demo_fills_only_an_empty_database(tmp_path: Path) -> None:

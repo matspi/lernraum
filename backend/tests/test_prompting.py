@@ -30,9 +30,7 @@ def test_edit_and_reset_base_prompt(client: TestClient, settings: Settings) -> N
     assert response.json() == {"content": "Antworte knapp.", "is_default": False}
 
     # The edit is a content file on disk and is used for model calls.
-    assert prompting.base_prompt_path(settings.data_dir).read_text(encoding="utf-8") == (
-        "Antworte knapp."
-    )
+    assert prompting.base_prompt_path(settings.data_dir).read_text(encoding="utf-8") == ("Antworte knapp.")
     system = prompting.build_system_prompt(settings.data_dir, Task.GIVE_FEEDBACK)
     assert system.startswith("Antworte knapp.")
 

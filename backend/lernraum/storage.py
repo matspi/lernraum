@@ -2,13 +2,14 @@
 
 <data_dir>/
   lernraum.db
+  settings.json        connection choice from the settings screen
   backups/
-  prompts/base.md   edited base prompt, absent while the shipped default is in use
+  prompts/base.md      edited base prompt, absent while the shipped default is in use
   subjects/<slug>/
-    specs/        curriculum and exam regulations (the yardstick)
-    material/     one folder per upload: original/ and text.md
-    topics/       generated topic texts as Markdown
-    mock-exams/   generated mock exams and uploaded submissions
+    specs/<id>/        original.pdf and text.md: curriculum and exam regulations
+    material/<id>/     original/ (uploads), model/ (prepared for the model), text.md
+    topics/<slug>.md   generated topic texts
+    mock-exams/<n>/    tasks.md, solution.md, submission/, correction.md
 """
 
 from __future__ import annotations
@@ -39,9 +40,35 @@ def ensure_subject_dirs(data_dir: Path, slug: str) -> Path:
     return root
 
 
-def count_material(data_dir: Path, slug: str) -> int:
-    """Number of uploads of a subject. Each upload is one folder below material/."""
-    material = subject_dir(data_dir, slug) / "material"
-    if not material.is_dir():
-        return 0
-    return sum(1 for entry in material.iterdir() if entry.is_dir())
+def material_dir(data_dir: Path, subject_slug: str, folder: str) -> Path:
+    return subject_dir(data_dir, subject_slug) / "material" / folder
+
+
+def spec_dir(data_dir: Path, subject_slug: str, folder: str) -> Path:
+    return subject_dir(data_dir, subject_slug) / "specs" / folder
+
+
+def topic_path(data_dir: Path, subject_slug: str, topic_slug: str) -> Path:
+    return subject_dir(data_dir, subject_slug) / "topics" / f"{topic_slug}.md"
+
+
+def mock_exam_dir(data_dir: Path, subject_slug: str, number: int) -> Path:
+    return subject_dir(data_dir, subject_slug) / "mock-exams" / str(number)
+
+
+def read_text(path: Path) -> str:
+    return path.read_text(encoding="utf-8") if path.is_file() else ""
+
+
+def write_text(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(content, encoding="utf-8")
+    temporary.replace(path)
+
+
+def originals(folder: Path) -> list[Path]:
+    original = folder / "original"
+    if not original.is_dir():
+        return []
+    return sorted(path for path in original.iterdir() if path.is_file())

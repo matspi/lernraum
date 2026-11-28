@@ -3,10 +3,14 @@ import { Route, Routes } from "react-router-dom";
 
 import { api, ApiError, type LlmStatus, type Me, type Subject } from "./api";
 import { AppShell } from "./components/AppShell";
-import { ReadingDemoPage } from "./pages/ReadingDemoPage";
+import { FlashcardsPage } from "./pages/FlashcardsPage";
+import { MockExamPage, MockExamPrintPage } from "./pages/MockExamPage";
+import { QuizPage } from "./pages/QuizPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SubjectPage } from "./pages/SubjectPage";
+import { SubjectSettingsPage } from "./pages/SubjectSettingsPage";
 import { SubjectsPage } from "./pages/SubjectsPage";
+import { TopicPage } from "./pages/TopicPage";
 
 export type AppData = {
   me: Me | null;
@@ -23,7 +27,9 @@ export function App() {
   const [error, setError] = useState<string | null>(null);
 
   const reloadSubjects = useCallback(async () => {
-    setSubjects(await api.subjects());
+    const [subjectList, status] = await Promise.all([api.subjects(), api.llmStatus()]);
+    setSubjects(subjectList);
+    setLlm(status);
   }, []);
 
   useEffect(() => {
@@ -50,10 +56,17 @@ export function App() {
 
   return (
     <Routes>
+      {/* Focus mode: no sidebar, nothing but the task. */}
+      <Route path="quizzes/:id" element={<QuizPage />} />
+      <Route path="subjects/:slug/flashcards" element={<FlashcardsPage />} />
+      <Route path="mock-exams/:id/print" element={<MockExamPrintPage />} />
+
       <Route element={<AppShell data={data} />}>
         <Route index element={<SubjectsPage data={data} />} />
         <Route path="subjects/:slug" element={<SubjectPage data={data} />} />
-        <Route path="demo/reading" element={<ReadingDemoPage />} />
+        <Route path="subjects/:slug/settings" element={<SubjectSettingsPage data={data} />} />
+        <Route path="topics/:id" element={<TopicPage />} />
+        <Route path="mock-exams/:id" element={<MockExamPage />} />
         <Route path="settings" element={<SettingsPage data={data} />} />
         <Route path="*" element={<div className="notice">Diese Seite gibt es nicht.</div>} />
       </Route>

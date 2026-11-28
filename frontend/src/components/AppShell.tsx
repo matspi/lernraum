@@ -3,11 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from "reac
 
 import type { AppData } from "../App";
 import { daysUntil, nextExam, sortByNextExam } from "../dates";
-
-const PROVIDER_LABELS: Record<string, string> = {
-  fake: "Platzhalter, kein Modell",
-  claude_cli: "Claude Code (CLI)",
-};
+import { PROVIDER_LABELS } from "../pages/SettingsPage";
 
 function SubjectNav({ data, onNavigate }: { data: AppData; onNavigate?: () => void }) {
   const subjects = sortByNextExam(data.subjects);
@@ -53,9 +49,6 @@ function Status({ data, onNavigate }: { data: AppData; onNavigate?: () => void }
           Einstellungen
         </Link>
       )}
-      <Link className="status__link" to="/demo/reading" onClick={onNavigate}>
-        Testseite Markieren
-      </Link>
       {data.me && (
         <p className="status__user">
           {data.me.user}

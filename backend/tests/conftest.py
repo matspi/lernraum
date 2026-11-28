@@ -13,6 +13,7 @@ def settings(tmp_path: Path) -> Settings:
         _env_file=None,
         data_dir=tmp_path / "data",
         dev_user="tester",
+        run_worker=False,
         admin_users="tester, parent",
     )
 

@@ -25,11 +25,29 @@ class Settings(BaseSettings):
     # Insert demo subjects into an empty database (local development).
     seed_demo: bool = False
 
-    # Model connection: "fake" or "claude_cli".
+    # Process background jobs (reading uploads, writing texts) in a worker thread.
+    # Tests switch this off and run jobs explicitly.
+    run_worker: bool = True
+
+    # Largest accepted upload per file.
+    max_upload_mb: int = 25
+
+    # Model connection used while the settings screen has not chosen one:
+    # fake, claude_cli, anthropic or openai_compatible.
     llm_provider: str = "fake"
-    llm_timeout_seconds: int = 120
+    llm_timeout_seconds: int = 180
+
     claude_cli_command: str = "claude"
     claude_cli_model: str | None = None
+
+    anthropic_api_key: str | None = None
+    anthropic_model: str = "claude-sonnet-5-5"
+    anthropic_base_url: str = "https://api.anthropic.com"
+
+    # Any server that speaks the OpenAI chat completions protocol, e.g. a local inference server.
+    openai_base_url: str | None = None
+    openai_api_key: str | None = None
+    openai_model: str | None = None
 
     @property
     def admin_user_set(self) -> frozenset[str]:
@@ -38,3 +56,7 @@ class Settings(BaseSettings):
     @property
     def db_path(self) -> Path:
         return self.data_dir / "lernraum.db"
+
+    @property
+    def max_upload_bytes(self) -> int:
+        return self.max_upload_mb * 1024 * 1024

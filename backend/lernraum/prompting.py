@@ -1,13 +1,15 @@
 """System prompts.
 
-Every model call gets the base prompt followed by the prompt of its task.
+Every model call gets three parts, in this order:
 
-The base prompt describes role, grounding and tone. A default ships with the
-package. Once it has been edited in the settings, the edited text is stored as
-a content file at ``<data_dir>/prompts/base.md`` and takes precedence. Deleting
-that file restores the default.
+1. The base prompt: role, grounding, tone. A default ships with the package. Once
+   edited in the settings, the edited text is stored at ``<data_dir>/prompts/base.md``
+   and takes precedence. Deleting that file restores the default.
+2. The task prompt, one per task (``prompt_templates/tasks``).
+3. The operation prompt, one per concrete operation within a task
+   (``prompt_templates/operations``). It fixes the output format the code parses.
 
-Task prompts are part of the code and are not editable at runtime.
+Task and operation prompts are part of the code and are not editable at runtime.
 """
 
 from __future__ import annotations
@@ -53,6 +55,16 @@ def task_prompt(task: Task) -> str:
     return (TEMPLATES_DIR / "tasks" / f"{task.value}.md").read_text(encoding="utf-8")
 
 
-def build_system_prompt(data_dir: Path, task: Task) -> str:
+def operation_prompt(operation: str) -> str:
+    path = TEMPLATES_DIR / "operations" / f"{operation}.md"
+    if not path.is_file():
+        raise KeyError(f"No prompt for operation {operation!r}")
+    return path.read_text(encoding="utf-8")
+
+
+def build_system_prompt(data_dir: Path, task: Task, operation: str | None = None) -> str:
     base, _ = read_base_prompt(data_dir)
-    return f"{base.strip()}\n\n{task_prompt(task).strip()}\n"
+    parts = [base.strip(), task_prompt(task).strip()]
+    if operation:
+        parts.append(operation_prompt(operation).strip())
+    return "\n\n".join(parts) + "\n"

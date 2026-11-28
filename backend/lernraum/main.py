@@ -5,15 +5,29 @@ Run with: uvicorn lernraum.main:create_app --factory
 
 from __future__ import annotations
 
-from fastapi import APIRouter, FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
+from fastapi import APIRouter, FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from lernraum import __version__
+from lernraum import __version__, jobs
+from lernraum import processing as _processing  # noqa: F401 - registers the job handlers
+from lernraum.api import (
+    flashcards,
+    materials,
+    mock_exams,
+    quizzes,
+    specs,
+    subjects,
+    system,
+    topics,
+)
 from lernraum.api import settings as settings_api
-from lernraum.api import subjects, system
 from lernraum.config import Settings
 from lernraum.db import migrate
+from lernraum.llm.base import LlmError
 from lernraum.seed import seed_demo
 
 
@@ -24,6 +38,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     migrate(settings.db_path, settings.data_dir)
     if settings.seed_demo:
         seed_demo(settings.db_path, settings.data_dir)
+    jobs.requeue_interrupted(settings)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        worker = None
+        if settings.run_worker:
+            worker = jobs.Worker(settings)
+            worker.start()
+        app.state.worker = worker
+        yield
+        if worker is not None:
+            worker.stop()
 
     app = FastAPI(
         title="Lernraum",
@@ -31,13 +57,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         docs_url="/api/docs",
         redoc_url=None,
         openapi_url="/api/openapi.json",
+        lifespan=lifespan,
     )
     app.state.settings = settings
+    app.state.worker = None
+
+    @app.exception_handler(LlmError)
+    async def llm_failed(_: Request, error: LlmError) -> JSONResponse:
+        return JSONResponse(status_code=502, content={"detail": f"Model request failed: {error}"})
 
     api = APIRouter(prefix="/api")
-    api.include_router(system.router)
-    api.include_router(subjects.router)
-    api.include_router(settings_api.router)
+    for module in (system, subjects, materials, specs, topics, quizzes, flashcards, mock_exams, settings_api):
+        api.include_router(module.router)
+    api.include_router(subjects.exams_router)
     app.include_router(api)
 
     _mount_frontend(app, settings)

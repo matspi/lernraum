@@ -133,8 +133,7 @@ def migrate(db_path: Path, data_dir: Path, migrations_dir: Path = MIGRATIONS_DIR
         unknown = applied - {m.version for m in known}
         if unknown:
             raise RuntimeError(
-                "Database is newer than this code. Unknown migrations: "
-                + ", ".join(sorted(unknown))
+                "Database is newer than this code. Unknown migrations: " + ", ".join(sorted(unknown))
             )
         pending = [m for m in known if m.version not in applied]
         if pending and applied:

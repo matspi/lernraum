@@ -13,8 +13,15 @@ docs/design.md for the screens.
   learner reads is a file, what the app knows about her learning is a row.
 - Schema or folder layout changes always come with a new migration in
   `backend/lernraum/migrations`. Never edit an applied migration.
-- The app never calls a model directly. It builds an `LlmRequest` for one of the four
-  tasks and passes it to the configured provider.
+- The app never calls a provider directly. It calls `lernraum.llm.service.call` or
+  `call_json` with an operation; the service picks the provider for the operation's
+  task, builds the system prompt and records the call. A new operation needs an
+  entry in `OPERATION_TASKS`, a prompt in `prompt_templates/operations` and an
+  answer in the fake provider.
+- Anything that waits for a model longer than a few seconds runs as a background
+  job (`lernraum.jobs`, handlers in `lernraum.processing`). The entity carries a
+  status the frontend polls.
+- Every feature is covered by `backend/tests/test_flow.py` with the fake provider.
 - System prompts come from `lernraum.prompting.build_system_prompt` (base prompt plus
   task prompt). Do not write prompt text inline in Python. Prompt files are German:
   they are content for the learner, not code.

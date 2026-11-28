@@ -7,7 +7,8 @@ from pydantic import BaseModel
 
 from lernraum import __version__
 from lernraum.auth import User, current_user
-from lernraum.llm import build_provider
+from lernraum.llm.base import Task
+from lernraum.llm.service import provider_for
 
 router = APIRouter()
 
@@ -40,5 +41,6 @@ def me(user: User = Depends(current_user)) -> Me:
 
 @router.get("/llm/status", response_model=LlmStatus)
 def llm_status(request: Request, _: User = Depends(current_user)) -> LlmStatus:
-    provider = build_provider(request.app.state.settings)
+    """The connection used for explanations, the task the learner meets most often."""
+    provider = provider_for(request.app.state.settings, Task.EXPLAIN)
     return LlmStatus(provider=provider.name, available=provider.is_available())

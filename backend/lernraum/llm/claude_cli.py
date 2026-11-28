@@ -25,9 +25,7 @@ _QUERY = "Follow the instructions given on standard input and answer with the re
 class ClaudeCliProvider:
     name = "claude_cli"
 
-    def __init__(
-        self, command: str = "claude", model: str | None = None, timeout_seconds: int = 120
-    ):
+    def __init__(self, command: str = "claude", model: str | None = None, timeout_seconds: int = 120):
         self.command = command
         self.model = model
         self.timeout_seconds = timeout_seconds
@@ -84,9 +82,7 @@ class ClaudeCliProvider:
             except subprocess.TimeoutExpired as error:
                 raise LlmError(f"No answer within {self.timeout_seconds} seconds") from error
         if process.returncode != 0:
-            raise LlmError(
-                f"CLI exited with code {process.returncode}: {process.stderr.strip()[:500]}"
-            )
+            raise LlmError(f"CLI exited with code {process.returncode}: {process.stderr.strip()[:500]}")
         return self.parse_output(process.stdout)
 
     @staticmethod

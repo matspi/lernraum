@@ -2,18 +2,30 @@
 # No port is published on purpose: the Remote-User header is only trustworthy
 # as long as the container cannot be reached without the proxy.
 # Attach the service to the network of your proxy and route to port 8000.
+#
+# Configuration comes from .env (see .env.example). Without .env the app starts
+# with the placeholder model connection.
 
 services:
   app:
-    build: .
+    build:
+      context: .
+      args:
+        INSTALL_CLAUDE_CLI: "${LERNRAUM_INSTALL_CLAUDE_CLI:-true}"
     image: lernraum:local
     restart: unless-stopped
     user: "${LERNRAUM_UID:-1000}:${LERNRAUM_GID:-1000}"
+    env_file:
+      - path: .env
+        required: false
     environment:
       TZ: Europe/Berlin
-      LERNRAUM_ADMIN_USERS: "${LERNRAUM_ADMIN_USERS:-}"
-      LERNRAUM_LLM_PROVIDER: "${LERNRAUM_LLM_PROVIDER:-fake}"
     volumes:
       - ./data:/data
+      # Configuration of the Claude Code CLI, kept across container restarts.
+      - cli-home:/home/lernraum
     expose:
       - "8000"
+
+volumes:
+  cli-home:

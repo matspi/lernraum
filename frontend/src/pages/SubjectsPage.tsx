@@ -145,7 +145,10 @@ export function SubjectsPage({ data }: { data: AppData }) {
             <p className="lead">
               {firstExam.title} am {formatLongDate(firstExam.exam_date)}
               <br />
-              {filesText(first.material_count)} hochgeladen.
+              {filesText(first.material_count)} hochgeladen
+              {first.topic_count > 0 &&
+                `, ${first.topics_not_solid} von ${first.topic_count} Themen sitzen noch nicht`}
+              .
             </p>
             <div className="actions">
               <Link className="button button--primary" to={`/subjects/${first.slug}`}>

@@ -1,5 +1,6 @@
 import "@fontsource-variable/inter";
 import "@fontsource-variable/inter-tight";
+import "katex/dist/katex.min.css";
 import "./styles/tokens.css";
 import "./styles/app.css";
 

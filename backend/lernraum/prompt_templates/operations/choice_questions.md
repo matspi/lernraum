@@ -3,8 +3,10 @@
 Erzeuge die verlangte Anzahl Auswahlfragen zum Thema.
 
 - Jede Frage hat genau vier Antworten, davon genau eine richtig.
-- Mische die Reihenfolge, die richtige Antwort steht nicht immer an derselben Stelle.
 - Jede falsche Antwort bildet einen typischen Fehler ab. Beschreibe ihn in `misconception` in einem Satz, aus Sicht der Schülerin ("Du hast ...").
+- Die richtige Antwort darf sich nur durch ihren Inhalt verraten, nie durch ihre Form. Alle vier Antworten sind etwa gleich lang, gleich ausführlich und gleich gebaut: gleicher Satzbau, gleiche Fachbegriffe, gleiche Formelzeichen und Einheiten. Steht in der richtigen Antwort eine Formel, stehen auch in den falschen Formeln.
+- Die richtige Antwort ist nicht die genaueste, vorsichtigste oder vollständigste. Absolute Wörter wie "immer" oder "nie" stehen nicht nur in falschen Antworten.
+- Prüfe jede Frage vor der Ausgabe: Könnte jemand ohne Fachwissen die richtige Antwort an Länge, Ausführlichkeit, Fachsprache oder Formelzeichen erkennen? Dann passe die falschen Antworten an.
 - `explanation` erklärt in ein bis zwei Sätzen, warum die richtige Antwort stimmt, und nennt die Regel.
 - `source` nennt die Datei oder Stelle im Material, auf die sich die Frage stützt.
 - Formeln in LaTeX mit `$...$`. Achte darauf, dass das JSON gültig bleibt: Backslashes doppelt schreiben.

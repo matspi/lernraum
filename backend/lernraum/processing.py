@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import json
+import logging
+import random
 import sqlite3
 from contextlib import closing
 from pathlib import Path
@@ -14,6 +16,8 @@ from lernraum.db import connect
 from lernraum.jobs import enqueue, handler
 from lernraum.llm.base import LlmError
 from lernraum.llm.service import call, call_json
+
+log = logging.getLogger(__name__)
 
 # A PDF counts as having a usable text layer above this many characters per page.
 _MIN_TEXT_PER_PAGE = 200
@@ -281,6 +285,10 @@ def generate_questions(
     if kind == "choice":
         result = call_json(settings, "choice_questions", prompt)
         entries = [q for q in (result.get("questions") or []) if _valid_choice(q)]
+        usable = [q for q in entries if not _gives_answer_away(q["options"])]
+        if len(usable) < len(entries):
+            log.info("Dropped %d questions whose form gave the answer away", len(entries) - len(usable))
+        entries = usable
     else:
         result = call_json(settings, "text_tasks", prompt)
         entries = [t for t in (result.get("tasks") or []) if isinstance(t, dict) and t.get("prompt")]
@@ -290,15 +298,18 @@ def generate_questions(
     with conn:
         for entry in entries[:count]:
             if kind == "choice":
+                options = [
+                    {
+                        "text": str(o["text"]),
+                        "correct": bool(o.get("correct")),
+                        "misconception": str(o.get("misconception") or ""),
+                    }
+                    for o in entry["options"]
+                ]
+                # Models tend to put the right answer first or second; the position is drawn here.
+                random.shuffle(options)
                 payload = {
-                    "options": [
-                        {
-                            "text": str(o["text"]),
-                            "correct": bool(o.get("correct")),
-                            "misconception": str(o.get("misconception") or ""),
-                        }
-                        for o in entry["options"]
-                    ],
+                    "options": options,
                     "explanation": str(entry.get("explanation") or ""),
                     "source": str(entry.get("source") or ""),
                 }
@@ -325,6 +336,21 @@ def _valid_choice(question: Any) -> bool:
     if not all(isinstance(o, dict) and o.get("text") for o in options):
         return False
     return sum(1 for o in options if o.get("correct")) == 1
+
+
+def _gives_answer_away(options: list[dict]) -> bool:
+    """True when the right answer stands out by its form alone.
+
+    The prompt asks for options of equal length and notation; this catches the cases
+    where the model ignored that: the right answer is much longer than every wrong
+    one, or it is the only one with a formula.
+    """
+    right = next(str(o["text"]) for o in options if o.get("correct"))
+    wrong = [str(o["text"]) for o in options if not o.get("correct")]
+    longest_wrong = max(len(text) for text in wrong)
+    if len(right) > 1.8 * longest_wrong and len(right) - longest_wrong > 15:
+        return True
+    return "$" in right and not any("$" in text for text in wrong)
 
 
 @handler("prepare_quiz", on_failure=_quiz_failed)

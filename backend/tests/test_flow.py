@@ -1,6 +1,7 @@
 """End-to-end flow through every feature with the fake model connection."""
 
 import io
+import re
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -11,6 +12,7 @@ from PIL import Image
 from lernraum import jobs
 from lernraum.config import Settings
 from lernraum.main import create_app
+from lernraum.processing import _gives_answer_away
 
 
 def png_bytes() -> bytes:
@@ -131,17 +133,20 @@ def test_full_flow(client: TestClient, settings: Settings) -> None:
     quiz = client.get(f"/api/quizzes/{quiz['id']}").json()
     assert quiz["status"] == "active" and len(quiz["items"]) == 10
     assert quiz["items"][0]["correct_index"] is None  # not revealed before answering
-    first = client.post(f"/api/quizzes/{quiz['id']}/items/1/answer", json={"choice": 0}).json()
-    assert first["result"] == "correct" and first["correct_index"] == 0
-    second = client.post(f"/api/quizzes/{quiz['id']}/items/2/answer", json={"choice": 1}).json()
+    right = [_fake_right_option(item) for item in quiz["items"][:2]]
+    first = client.post(f"/api/quizzes/{quiz['id']}/items/1/answer", json={"choice": right[0]}).json()
+    assert first["result"] == "correct" and first["correct_index"] == right[0]
+    wrong = (right[1] + 1) % 4
+    second = client.post(f"/api/quizzes/{quiz['id']}/items/2/answer", json={"choice": wrong}).json()
     assert second["result"] == "wrong" and second["misconception"]
-    again = client.post(f"/api/quizzes/{quiz['id']}/items/2/answer", json={"choice": 0})
+    again = client.post(f"/api/quizzes/{quiz['id']}/items/2/answer", json={"choice": right[1]})
     assert again.status_code == 409
     assert client.post(f"/api/quizzes/{quiz['id']}/items/2/explain").json()["answer"]
     quiz = client.post(f"/api/quizzes/{quiz['id']}/items/2/similar").json()
     assert len(quiz["items"]) == 11
-    for position in range(3, 12):
-        client.post(f"/api/quizzes/{quiz['id']}/items/{position}/answer", json={"choice": 0})
+    for item in quiz["items"][2:]:
+        choice = _fake_right_option(item)
+        client.post(f"/api/quizzes/{quiz['id']}/items/{item['position']}/answer", json={"choice": choice})
     assert client.get(f"/api/quizzes/{quiz['id']}").json()["status"] == "done"
     status = {t["title"]: t for t in client.get("/api/subjects/mathematik/topics").json()}
     assert status["Produkt- und Kettenregel"]["status"] == "solid"
@@ -281,6 +286,28 @@ def test_empty_variables_count_as_unset(monkeypatch: pytest.MonkeyPatch, tmp_pat
     monkeypatch.setenv("LERNRAUM_CLAUDE_CLI_MODEL", "")
     settings = Settings(_env_file=None, data_dir=tmp_path)
     assert settings.llm_provider == "fake" and settings.claude_cli_model is None
+
+
+def _fake_right_option(item: dict) -> int:
+    """The fake provider asks for the derivative of x^(n+1); the options are shuffled."""
+    number = int(re.search(r"Platzhalterfrage (\d+)", item["prompt"]).group(1))
+    return item["options"].index(f"$f'(x) = {number + 1}x^{number}$")
+
+
+def test_options_that_give_the_answer_away_are_dropped() -> None:
+    def options(right: str, *wrong: str) -> list[dict]:
+        return [{"text": right, "correct": True}] + [{"text": text, "correct": False} for text in wrong]
+
+    assert _gives_answer_away(
+        options(
+            "Weil die Sprintgeschwindigkeit beim Absprung in Weite umgesetzt wird", "Kraft", "Mut", "Glück"
+        )
+    )
+    assert _gives_answer_away(options("$v = s/t$", "Weg mal Zeit", "Zeit durch Weg", "Weg plus Zeit"))
+    assert not _gives_answer_away(options("$v = s/t$", "$v = s \\cdot t$", "$v = t/s$", "$v = s + t$"))
+    assert not _gives_answer_away(
+        options("Im Zytoplasma", "In den Mitochondrien", "Im Zellkern", "Am Ribosom")
+    )
 
 
 def test_flashcard_from_a_marked_passage(client: TestClient) -> None:

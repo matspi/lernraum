@@ -72,6 +72,15 @@ class FakeProvider:
         return "Platzhalterantwort. Mit einem angebundenen Modell steht hier die Erklärung."
 
     _ask_subject = _answer_note
+
+    def _flashcard_draft(self, request: LlmRequest) -> str:
+        return json.dumps(
+            {
+                "front": "Platzhalterfrage zur markierten Stelle",
+                "back": "Platzhalterantwort. Mit einem angebundenen Modell steht hier der Inhalt der Stelle.",
+            }
+        )
+
     _explain_answer = _answer_note
 
     def _choice_questions(self, request: LlmRequest) -> str:

@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useParams } from "react-router-dom";
 
-import { api, errorText, type CourseType, type MarkerColor, type Spec, type Topic } from "../api";
+import { api, errorText, type CourseType, type Spec, type Topic } from "../api";
 import type { AppData } from "../App";
 import { ErrorText, usePolling, Working } from "../components/bits";
+import { ColorPicker } from "../components/ColorPicker";
 import { Panel } from "../components/Panel";
 import { courseTypeLabel, daysUntil, formatShortDate } from "../dates";
-
-const COLORS: MarkerColor[] = ["yellow", "pink", "green", "blue", "orange"];
 
 export function SubjectSettingsPage({ data }: { data: AppData }) {
   const { slug = "" } = useParams();
@@ -77,20 +76,7 @@ export function SubjectSettingsPage({ data }: { data: AppData }) {
           <div className="form-row">
             <span className="form-row__label">Name und Farbe</span>
             <NameField name={subject.name} onSave={(name) => update({ name })} />
-            <div className="swatches" role="radiogroup" aria-label="Farbe">
-              {COLORS.map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={subject.color === value}
-                  aria-label={value}
-                  data-color={value}
-                  className={`swatch${subject.color === value ? " swatch--on" : ""}`}
-                  onClick={() => update({ color: value })}
-                />
-              ))}
-            </div>
+            <ColorPicker value={subject.color} onChange={(color) => update({ color })} />
           </div>
           <div className="form-row">
             <span className="form-row__label">Kursart und Stufe</span>

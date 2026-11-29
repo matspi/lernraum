@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from lernraum.db import connect, migrate
+from lernraum.db import MIGRATIONS_DIR, connect, migrate
 
 
 def _write(directory: Path, name: str, content: str) -> None:
@@ -103,3 +103,37 @@ def test_database_newer_than_code_is_refused(tmp_path: Path) -> None:
     (migrations / "002_more.sql").unlink()
     with pytest.raises(RuntimeError, match="newer than this code"):
         migrate(db_path, tmp_path, migrations)
+
+
+def test_subject_rebuild_keeps_dependent_rows(tmp_path: Path) -> None:
+    """003 rebuilds subjects; with foreign keys on, the drop would cascade into topics."""
+    db_path = tmp_path / "lernraum.db"
+    all_migrations = sorted(p for p in MIGRATIONS_DIR.iterdir() if p.suffix in {".sql", ".py"})
+    before = tmp_path / "before"
+    before.mkdir()
+    for path in all_migrations:
+        if path.name < "003":
+            (before / path.name).write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+    migrate(db_path, tmp_path, before)
+    conn = connect(db_path)
+    with conn:
+        conn.execute(
+            "INSERT INTO subjects (slug, name, color, course_type) VALUES ('bio', 'Bio', 'pink', 'basic')"
+        )
+        conn.execute("INSERT INTO topics (subject_id, slug, title) VALUES (1, 'zelle', 'Zelle')")
+    conn.close()
+
+    migrate(db_path, tmp_path)
+
+    conn = connect(db_path)
+    assert conn.execute("SELECT title FROM topics").fetchone()["title"] == "Zelle"
+    assert conn.execute("SELECT color FROM subjects").fetchone()["color"] == "pink"
+    with conn:
+        conn.execute("UPDATE subjects SET color = '#3a7bd5'")
+    with pytest.raises(sqlite3.IntegrityError):
+        with conn:
+            conn.execute("UPDATE subjects SET color = 'red'")
+    with conn:
+        conn.execute("DELETE FROM subjects")
+    assert conn.execute("SELECT COUNT(*) FROM topics").fetchone()[0] == 0  # cascade still works
+    conn.close()

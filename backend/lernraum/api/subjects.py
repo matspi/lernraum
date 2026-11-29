@@ -16,7 +16,11 @@ from lernraum.db import get_db
 
 router = APIRouter(prefix="/subjects")
 
-Color = Literal["yellow", "pink", "green", "blue", "orange"]
+# A named marker color from the design tokens, or any color as #rrggbb.
+Color = (
+    Literal["yellow", "pink", "green", "blue", "orange"]
+    | Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, pattern=r"^#[0-9a-fA-F]{6}$")]
+)
 CourseType = Literal["basic", "advanced"]
 Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]

@@ -27,6 +27,7 @@ OPERATION_TASKS: dict[str, Task] = {
     "answer_note": Task.EXPLAIN,
     "ask_subject": Task.EXPLAIN,
     "explain_answer": Task.EXPLAIN,
+    "flashcard_draft": Task.EXPLAIN,
     "choice_questions": Task.GENERATE_QUESTIONS,
     "text_tasks": Task.GENERATE_QUESTIONS,
     "mock_exam": Task.GENERATE_QUESTIONS,

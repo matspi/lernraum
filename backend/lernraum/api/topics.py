@@ -13,7 +13,8 @@ from lernraum.api.common import row_or_404, settings_of, subject_by_id, subject_
 from lernraum.auth import User, current_user
 from lernraum.db import get_db
 from lernraum.jobs import enqueue
-from lernraum.llm.service import call
+from lernraum.llm.base import LlmError
+from lernraum.llm.service import call, call_json
 from lernraum.processing import upsert_topic
 
 router = APIRouter(dependencies=[Depends(current_user)])
@@ -73,6 +74,23 @@ class NoteCreate(BaseModel):
     quote: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)]
     question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
     block_index: int = 0
+
+
+class CardDraftIn(BaseModel):
+    quote: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=2000)]
+
+
+CardSide = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=4000)]
+
+
+class CardDraft(BaseModel):
+    front: str
+    back: str
+
+
+class CardCreate(BaseModel):
+    front: CardSide
+    back: CardSide
 
 
 class SubjectQuestion(BaseModel):
@@ -307,6 +325,52 @@ def note_to_flashcard(
             origin_id=note["id"],
         )
     return {"created": card_id is not None}
+
+
+@router.post("/topics/{topic_id}/flashcard-draft", response_model=CardDraft)
+def draft_flashcard(
+    topic_id: int,
+    body: CardDraftIn,
+    request: Request,
+    user: User = Depends(current_user),
+    conn: sqlite3.Connection = Depends(get_db),
+) -> CardDraft:
+    """Front and back proposed for a marked passage. Nothing is stored until the learner saves it."""
+    row = row_or_404(conn, "topics", topic_id, "Topic")
+    subject = subject_by_id(conn, row["subject_id"])
+    settings = settings_of(request)
+    text = storage.read_text(storage.topic_path(settings.data_dir, subject["slug"], row["slug"]))
+    prompt = (
+        f"Fach: {subject['name']}\nThema: {row['title']}\n\nThementext:\n\n{text}\n\n"
+        f"Markierte Stelle:\n\n{body.quote}"
+    )
+    draft = call_json(settings, "flashcard_draft", prompt)
+    front, back = str(draft.get("front") or "").strip(), str(draft.get("back") or "").strip()
+    if not front or not back:
+        raise LlmError("The answer has no front or back")
+    return CardDraft(front=front, back=back)
+
+
+@router.post("/topics/{topic_id}/flashcards", status_code=201)
+def create_flashcard(
+    topic_id: int,
+    body: CardCreate,
+    user: User = Depends(current_user),
+    conn: sqlite3.Connection = Depends(get_db),
+) -> dict:
+    row = row_or_404(conn, "topics", topic_id, "Topic")
+    with conn:
+        card_id = learning.create_flashcard(
+            conn,
+            subject_id=row["subject_id"],
+            topic_id=row["id"],
+            user=user.name,
+            front=body.front,
+            back=body.back,
+            origin="manual",
+            origin_id=None,
+        )
+    return {"id": card_id}
 
 
 @router.post("/subjects/{slug}/ask", response_model=Answer)

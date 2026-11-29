@@ -9,6 +9,7 @@ import { Panel } from "../components/Panel";
 const QUICK_QUESTIONS = ["Einfacher erklären", "Beispiel zeigen", "Frag mich dazu ab"];
 
 type Selection = { text: string; blockIndex: number };
+type CardDraft = { front: string; back: string };
 
 export function TopicPage() {
   const { id } = useParams();
@@ -21,6 +22,9 @@ export function TopicPage() {
   const [asking, setAsking] = useState(false);
   const [panelOpen, setPanelOpen] = useState(false);
   const [focusNote, setFocusNote] = useState<number | null>(null);
+  const [card, setCard] = useState<CardDraft | null>(null);
+  const [drafting, setDrafting] = useState(false);
+  const [savedCard, setSavedCard] = useState(false);
   const articleRef = useRef<HTMLElement>(null);
 
   const load = useCallback(async () => {
@@ -30,6 +34,8 @@ export function TopicPage() {
   useEffect(() => {
     setTopic(null);
     setSelection(null);
+    setCard(null);
+    setSavedCard(false);
     load().catch(() => setError("Das Thema konnte nicht geladen werden."));
   }, [load]);
 
@@ -56,6 +62,8 @@ export function TopicPage() {
         const block = endNode?.closest<HTMLElement>("[data-block]");
         if (!block) return;
         setSelection({ text: text.slice(0, 2000), blockIndex: Number(block.dataset.block) });
+        setCard(null);
+        setSavedCard(false);
       }, 250);
     }
     document.addEventListener("selectionchange", onSelectionChange);
@@ -92,6 +100,44 @@ export function TopicPage() {
       setError(errorText(cause, "Die Frage konnte nicht beantwortet werden."));
     } finally {
       setAsking(false);
+    }
+  }
+
+  function closePrompt() {
+    setSelection(null);
+    setCard(null);
+    setError("");
+  }
+
+  async function draftCard() {
+    if (!selection || !topic) return;
+    setDrafting(true);
+    setError("");
+    try {
+      setCard(await api.draftFlashcard(topic.id, selection.text));
+    } catch (cause) {
+      // Without a proposal the learner fills in the card herself.
+      setCard({ front: "", back: selection.text });
+      setError(errorText(cause, "Es ist kein Vorschlag gekommen.") + " Du kannst die Karte selbst ausfüllen.");
+    } finally {
+      setDrafting(false);
+    }
+  }
+
+  async function saveCard(event: FormEvent) {
+    event.preventDefault();
+    if (!card || !topic || !card.front.trim() || !card.back.trim()) return;
+    setDrafting(true);
+    setError("");
+    try {
+      await api.createFlashcard(topic.id, card.front.trim(), card.back.trim());
+      setCard(null);
+      setSavedCard(true);
+      document.getSelection()?.removeAllRanges();
+    } catch (cause) {
+      setError(errorText(cause, "Die Karteikarte konnte nicht gespeichert werden."));
+    } finally {
+      setDrafting(false);
     }
   }
 
@@ -181,7 +227,54 @@ export function TopicPage() {
                     </button>
                   ))}
                 </div>
-                {selection?.blockIndex === index && (
+                {selection?.blockIndex === index && savedCard && (
+                  <div className="prompt">
+                    <p className="prompt__done">Karteikarte gespeichert. Sie ist ab morgen fällig.</p>
+                    <div className="prompt__chips">
+                      <button type="button" className="chip chip--quiet" onClick={closePrompt}>
+                        Schließen
+                      </button>
+                    </div>
+                  </div>
+                )}
+                {selection?.blockIndex === index && !savedCard && card && (
+                  <form className="prompt" onSubmit={saveCard}>
+                    <p className="prompt__quote">{selection.text}</p>
+                    <label className="field">
+                      <span className="field__label">Vorderseite</span>
+                      <textarea
+                        className="textarea textarea--small"
+                        value={card.front}
+                        placeholder="Frage oder Begriff"
+                        onChange={(event) => setCard({ ...card, front: event.target.value })}
+                        disabled={drafting}
+                      />
+                    </label>
+                    <label className="field">
+                      <span className="field__label">Rückseite</span>
+                      <textarea
+                        className="textarea textarea--small"
+                        value={card.back}
+                        onChange={(event) => setCard({ ...card, back: event.target.value })}
+                        disabled={drafting}
+                      />
+                    </label>
+                    <ErrorText>{error}</ErrorText>
+                    <div className="prompt__chips">
+                      <button
+                        type="submit"
+                        className="button button--primary"
+                        disabled={drafting || !card.front.trim() || !card.back.trim()}
+                      >
+                        Karteikarte speichern
+                      </button>
+                      <button type="button" className="chip chip--quiet" onClick={closePrompt} disabled={drafting}>
+                        Verwerfen
+                      </button>
+                    </div>
+                  </form>
+                )}
+                {selection?.blockIndex === index && !savedCard && !card && (
                   <form className="prompt" onSubmit={submit}>
                     <p className="prompt__quote">{selection.text}</p>
                     <div className="prompt__row">
@@ -191,24 +284,27 @@ export function TopicPage() {
                         onChange={(event) => setQuestion(event.target.value)}
                         placeholder="Frage zur markierten Stelle"
                         aria-label="Frage zur markierten Stelle"
-                        disabled={asking}
+                        disabled={asking || drafting}
                       />
-                      <button type="submit" className="prompt__send" aria-label="Frage senden" disabled={asking}>
+                      <button type="submit" className="prompt__send" aria-label="Frage senden" disabled={asking || drafting}>
                         <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden>
                           <path d="M8 13V3m0 0L4 7m4-4l4 4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
                         </svg>
                       </button>
                     </div>
-                    {asking ? (
-                      <Working>Erklärung wird geschrieben</Working>
-                    ) : (
+                    {asking && <Working>Erklärung wird geschrieben</Working>}
+                    {drafting && <Working>Karteikarte wird vorbereitet</Working>}
+                    {!asking && !drafting && (
                       <div className="prompt__chips">
                         {QUICK_QUESTIONS.map((quick) => (
                           <button key={quick} type="button" className="chip" onClick={() => ask(quick)}>
                             {quick}
                           </button>
                         ))}
-                        <button type="button" className="chip chip--quiet" onClick={() => setSelection(null)}>
+                        <button type="button" className="chip chip--card" onClick={draftCard}>
+                          Karteikarte erstellen
+                        </button>
+                        <button type="button" className="chip chip--quiet" onClick={closePrompt}>
                           Schließen
                         </button>
                       </div>

@@ -283,6 +283,36 @@ def test_empty_variables_count_as_unset(monkeypatch: pytest.MonkeyPatch, tmp_pat
     assert settings.llm_provider == "fake" and settings.claude_cli_model is None
 
 
+def test_flashcard_from_a_marked_passage(client: TestClient) -> None:
+    client.post("/api/subjects", json={"name": "Biologie"})
+    topic = client.post("/api/subjects/biologie/topics", json={"title": "Zellatmung"}).json()
+    draft = client.post(
+        f"/api/topics/{topic['id']}/flashcard-draft", json={"quote": "Glykolyse im Zytoplasma"}
+    ).json()
+    assert draft["front"] and draft["back"]
+    # The draft is only a proposal; the learner saves what she has edited.
+    assert client.get("/api/subjects/biologie/flashcards/summary").json()["total"] == 0
+    created = client.post(
+        f"/api/topics/{topic['id']}/flashcards",
+        json={"front": "Wo läuft die Glykolyse ab?", "back": draft["back"]},
+    )
+    assert created.status_code == 201
+    summary = client.get("/api/subjects/biologie/flashcards/summary").json()
+    assert summary["total"] == 1 and summary["latest"]["origin"] == "manual"
+    assert summary["latest"]["front"] == "Wo läuft die Glykolyse ab?"
+    empty = client.post(f"/api/topics/{topic['id']}/flashcards", json={"front": " ", "back": "x"})
+    assert empty.status_code == 422
+
+
+def test_subject_colors(client: TestClient) -> None:
+    assert (
+        client.post("/api/subjects", json={"name": "Chemie", "color": "#3A7BD5"}).json()["color"] == "#3a7bd5"
+    )
+    assert client.patch("/api/subjects/chemie", json={"color": "green"}).json()["color"] == "green"
+    assert client.patch("/api/subjects/chemie", json={"color": "#12345"}).status_code == 422
+    assert client.patch("/api/subjects/chemie", json={"color": "red"}).status_code == 422
+
+
 def test_llm_settings(client: TestClient, settings: Settings) -> None:
     body = client.get("/api/settings/llm").json()
     assert body["default_provider"] == "fake"

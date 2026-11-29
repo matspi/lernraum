@@ -4,6 +4,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate, useParams } from "reac
 import type { AppData } from "../App";
 import { daysUntil, nextExam, sortByNextExam } from "../dates";
 import { PROVIDER_LABELS } from "../pages/SettingsPage";
+import { colorAttrs } from "./ColorPicker";
 
 function SubjectNav({ data, onNavigate }: { data: AppData; onNavigate?: () => void }) {
   const subjects = sortByNextExam(data.subjects);
@@ -19,7 +20,7 @@ function SubjectNav({ data, onNavigate }: { data: AppData; onNavigate?: () => vo
             className={({ isActive }) => `nav__item${isActive ? " nav__item--active" : ""}`}
             onClick={onNavigate}
           >
-            <span className="stripe" data-color={subject.color} />
+            <span className="stripe" {...colorAttrs(subject.color)} />
             <span className="nav__name">{subject.name}</span>
             {exam && <span className="nav__days">{daysUntil(exam.exam_date)} T.</span>}
           </NavLink>

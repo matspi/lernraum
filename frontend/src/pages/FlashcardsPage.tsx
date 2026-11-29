@@ -5,6 +5,12 @@ import { api, errorText, type Flashcard, type Rating } from "../api";
 import { ErrorText, Progress } from "../components/bits";
 import { InlineMarkdown, Markdown } from "../components/Markdown";
 
+const ORIGIN_LABEL: Record<Flashcard["origin"], string> = {
+  note: "aus deiner Frage zum Text",
+  answer: "aus einer falschen Antwort",
+  manual: "selbst aus dem Text erstellt",
+};
+
 const RATINGS: { rating: Rating; label: string; tone: string }[] = [
   { rating: "again", label: "nicht gewusst", tone: "pink" },
   { rating: "unsure", label: "unsicher", tone: "yellow" },
@@ -179,7 +185,7 @@ export function FlashcardsPage() {
                     )}
                     <div className="flashcard__foot" onClick={(event) => event.stopPropagation()}>
                       <span className="hint">
-                        {card.origin === "note" ? "aus deiner Frage zum Text" : "aus einer falschen Antwort"}
+                        {ORIGIN_LABEL[card.origin]}
                       </span>
                       <div className="actions">
                         {card.topic_id && (

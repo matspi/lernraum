@@ -1,8 +1,9 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 
-import { api, ApiError, type CourseType, type MarkerColor } from "../api";
+import { api, ApiError, type CourseType, type SubjectColor } from "../api";
 import type { AppData } from "../App";
+import { ColorPicker, colorAttrs } from "../components/ColorPicker";
 import {
   courseTypeLabel,
   daysUntil,
@@ -11,8 +12,6 @@ import {
   nextExam,
   sortByNextExam,
 } from "../dates";
-
-const COLORS: MarkerColor[] = ["yellow", "pink", "green", "blue", "orange"];
 
 function daysText(days: number): string {
   if (days === 0) return "heute";
@@ -28,7 +27,7 @@ function AddSubject({ onCreated }: { onCreated: () => Promise<void> }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [courseType, setCourseType] = useState<CourseType>("basic");
-  const [color, setColor] = useState<MarkerColor>("yellow");
+  const [color, setColor] = useState<SubjectColor>("yellow");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -96,20 +95,7 @@ function AddSubject({ onCreated }: { onCreated: () => Promise<void> }) {
       </div>
       <div className="field">
         <span className="field__label">Farbe</span>
-        <div className="swatches" role="radiogroup" aria-label="Farbe">
-          {COLORS.map((value) => (
-            <button
-              key={value}
-              type="button"
-              role="radio"
-              aria-checked={color === value}
-              aria-label={value}
-              data-color={value}
-              className={`swatch${color === value ? " swatch--on" : ""}`}
-              onClick={() => setColor(value)}
-            />
-          ))}
-        </div>
+        <ColorPicker value={color} onChange={setColor} />
       </div>
       {error && <p className="form-error">{error}</p>}
       <div className="actions">
@@ -136,7 +122,7 @@ export function SubjectsPage({ data }: { data: AppData }) {
         {first && firstExam ? (
           <>
             <h1 className="headline">
-              <span className="marker-title" data-color={first.color}>
+              <span className="marker-title" {...colorAttrs(first.color)}>
                 <span>{first.name}</span>
               </span>
               <br />
@@ -178,7 +164,7 @@ export function SubjectsPage({ data }: { data: AppData }) {
           const exam = nextExam(subject);
           return (
             <Link key={subject.slug} to={`/subjects/${subject.slug}`} className="row">
-              <span className="stripe stripe--tall" data-color={subject.color} />
+              <span className="stripe stripe--tall" {...colorAttrs(subject.color)} />
               <span className="row__name">
                 <span className="row__title">{subject.name}</span>
                 <span className="row__meta">{courseTypeLabel(subject.course_type)}</span>

@@ -6,7 +6,9 @@ the implementation.
 ## Visual direction
 
 Highlighter on white paper: heavy black type, color only as a marker stroke behind
-what matters. Each subject has one marker color. Yellow is the primary accent; green,
+what matters. Each subject has one marker color: one of the five marker tokens or a
+free color picked with the native color input (stored as `#rrggbb`, set inline as
+`--marker`). Yellow is the primary accent; green,
 yellow and pink also mean "solid", "unsure" and "open". Tokens are in
 `frontend/src/styles/tokens.css`.
 
@@ -50,8 +52,10 @@ view `MockExamPrintPage`.
 - Mock exams are a print page, not a server-side PDF: the browser prints or saves as
   PDF and renders the formulas. Written on paper, uploaded for correction. The
   solution is released after the upload.
-- Flashcards are created from wrong answers automatically and from questions about a
-  passage on request. Fixed intervals (1, 3, 7 days); all cards of the exam topics
+- Flashcards are created from wrong answers automatically, from questions about a
+  passage on request, and from a marked passage ("Karteikarte erstellen"): the model
+  proposes front and back, the learner edits and saves them. Nothing is stored before
+  she saves. Fixed intervals (1, 3, 7 days); all cards of the exam topics
   return in the last two days before the exam.
 - One base prompt for the whole instance, editable by admins, plus a fixed prompt per
   task and per operation. Subject-specific additions are not planned yet.

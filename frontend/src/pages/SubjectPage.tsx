@@ -7,6 +7,7 @@ import { courseTypeLabel, daysUntil, formatShortDate, nextExam } from "../dates"
 import { MaterialTab } from "./subject/MaterialTab";
 import { PracticeTab } from "./subject/PracticeTab";
 import { PrepareTab } from "./subject/PrepareTab";
+import { colorAttrs } from "../components/ColorPicker";
 
 export type Tab = "prepare" | "material" | "practice";
 const TABS: Tab[] = ["prepare", "material", "practice"];
@@ -55,7 +56,7 @@ export function SubjectPage({ data }: { data: AppData }) {
     <>
       <header className="subject-head">
         <div>
-          <h1 className="marker-title marker-title--page" data-color={subject.color}>
+          <h1 className="marker-title marker-title--page" {...colorAttrs(subject.color)}>
             <span>{subject.name}</span>
           </h1>
           <p className="subject-head__meta">

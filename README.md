@@ -20,7 +20,7 @@ screens to the implementation.
 | Specs | Curriculum and exam regulations per subject, uploaded or fetched by link (admin). Topics are derived from them; coverage shows topics without material |
 | Topics | Generated topic text with formulas. Mark a passage, ask a question, the answer lands as a numbered margin note and can become a flashcard |
 | Quiz | Multiple choice with the misconception behind each wrong answer, "explain in more detail", "similar question". Free text with criteria and annotations, several drafts |
-| Flashcards | Created from wrong answers and from questions about a passage. Self rating with fixed intervals of 1, 3 and 7 days. Before an exam all cards of its topics return |
+| Flashcards | Created from wrong answers, from questions about a passage and from a marked passage (the model proposes both sides, the learner edits them). Self rating with fixed intervals of 1, 3 and 7 days. Before an exam all cards of its topics return |
 | Mock exam | Generated as a print page (print or save as PDF in the browser), written on paper, photographed and uploaded. The model reads and corrects it; the solution is released after the upload |
 | Assistant | Free questions about a subject, answered from its material |
 | Settings (admin) | Model connection in general and per task, connection test, usage of the week, recent failures, editable base prompt |

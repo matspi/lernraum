@@ -1,4 +1,6 @@
 export type MarkerColor = "yellow" | "pink" | "green" | "blue" | "orange";
+/** A named marker color or any color as #rrggbb. */
+export type SubjectColor = MarkerColor | `#${string}`;
 export type CourseType = "basic" | "advanced";
 
 export type Exam = {
@@ -13,7 +15,7 @@ export type Subject = {
   id: number;
   slug: string;
   name: string;
-  color: MarkerColor;
+  color: SubjectColor;
   course_type: CourseType;
   grade_level: string;
   material_count: number;
@@ -28,7 +30,7 @@ export type BasePrompt = { content: string; is_default: boolean };
 
 export type SubjectDraft = {
   name: string;
-  color: MarkerColor;
+  color: SubjectColor;
   course_type: CourseType;
 };
 
@@ -312,6 +314,10 @@ export const api = {
       json("POST", { quote, question, block_index: blockIndex }),
     ),
   deleteNote: (id: number) => request<void>(`/notes/${id}`, json("DELETE")),
+  draftFlashcard: (topicId: number, quote: string) =>
+    request<{ front: string; back: string }>(`/topics/${topicId}/flashcard-draft`, json("POST", { quote })),
+  createFlashcard: (topicId: number, front: string, back: string) =>
+    request<{ id: number | null }>(`/topics/${topicId}/flashcards`, json("POST", { front, back })),
   noteToFlashcard: (id: number) =>
     request<{ created: boolean }>(`/notes/${id}/flashcard`, json("POST")),
   askSubject: (slug: string, question: string) =>

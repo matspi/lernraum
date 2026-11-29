@@ -80,6 +80,11 @@ def _backup(conn: sqlite3.Connection, data_dir: Path, before_version: str) -> Pa
 
 def _apply(conn: sqlite3.Connection, migration: Migration, data_dir: Path) -> None:
     # isolation_level None: transactions are controlled explicitly, so DDL is covered too.
+    # Foreign keys are off while a migration runs, so that a table can be rebuilt
+    # (create, copy, drop, rename) without the drop cascading into other tables.
+    # The pragma has no effect inside a transaction, hence before BEGIN; the check
+    # before COMMIT makes sure the result is consistent.
+    conn.execute("PRAGMA foreign_keys = OFF")
     conn.execute("BEGIN IMMEDIATE")
     try:
         if migration.path.suffix == ".sql":
@@ -94,11 +99,16 @@ def _apply(conn: sqlite3.Connection, migration: Migration, data_dir: Path) -> No
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
             module.upgrade(conn, data_dir)
+        violations = conn.execute("PRAGMA foreign_key_check").fetchall()
+        if violations:
+            raise RuntimeError(f"Migration {migration.version} breaks foreign keys: {violations[:5]}")
         conn.execute("INSERT INTO schema_migrations (version) VALUES (?)", (migration.version,))
         conn.execute("COMMIT")
     except Exception:
         conn.execute("ROLLBACK")
         raise
+    finally:
+        conn.execute("PRAGMA foreign_keys = ON")
 
 
 def _split_sql(script: str) -> list[str]:
